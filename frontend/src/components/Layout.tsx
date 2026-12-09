@@ -1,0 +1,158 @@
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import {
+  Bell,
+  BookMarked,
+  BookOpen,
+  Compass,
+  Flame,
+  Home,
+  Menu,
+  Moon,
+  Search,
+  Settings,
+  Sun,
+  X,
+} from 'lucide-react'
+import { api } from '../api/client'
+const links = [
+  { to: '/', label: '发现', icon: Home },
+  { to: '/latest', label: '最新论文', icon: Compass },
+  { to: '/trending', label: '热门论文', icon: Flame },
+  { to: '/library', label: '我的书架', icon: BookMarked },
+  { to: '/subscriptions', label: '我的订阅', icon: BookOpen },
+  { to: '/notifications', label: '通知', icon: Bell },
+]
+export default function Layout() {
+  const [dark, setDark] = useState(localStorage.getItem('paperpulse.theme') === 'dark')
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const navigate = useNavigate()
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark)
+  }, [dark])
+  function toggle() {
+    setDark(!dark)
+    localStorage.setItem('paperpulse.theme', !dark ? 'dark' : 'light')
+  }
+  return (
+    <div className="min-h-screen">
+      <div className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-slate-200 bg-white px-5 py-7 dark:border-slate-700 dark:bg-[#101c1d] lg:block">
+        <Sidebar close={() => setOpen(false)} />
+      </div>
+      {open && (
+        <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setOpen(false)}>
+          <div
+            className="h-full w-64 bg-white px-5 py-7 dark:bg-[#101c1d]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button className="mb-5" onClick={() => setOpen(false)} aria-label="关闭菜单">
+              <X />
+            </button>
+            <Sidebar close={() => setOpen(false)} />
+          </div>
+        </div>
+      )}
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b border-slate-200 bg-white/90 px-5 backdrop-blur dark:border-slate-700 dark:bg-[#101c1d]/90 md:px-9">
+          <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="打开菜单">
+            <Menu />
+          </button>
+          <form
+            className="flex max-w-xl flex-1 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-700 dark:bg-slate-800"
+            onSubmit={(e) => {
+              e.preventDefault()
+              navigate('/?q=' + encodeURIComponent(q))
+            }}
+          >
+            <Search className="h-5 w-5 text-slate-400" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="搜索论文标题或摘要..."
+              className="w-full bg-transparent text-sm outline-none"
+            />
+          </form>
+          <button
+            onClick={toggle}
+            className="rounded-xl p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+            aria-label="切换主题"
+          >
+            {dark ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
+          {localStorage.getItem('paperpulse.token') ? (
+            <button
+              onClick={async () => {
+                await api.logout().catch(() => {})
+                localStorage.removeItem('paperpulse.token')
+                localStorage.removeItem('paperpulse.userId')
+                navigate('/login')
+              }}
+              className="rounded-xl border px-4 py-2.5 text-sm font-semibold"
+            >
+              退出
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="rounded-xl bg-teal px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal/90"
+            >
+              登录
+            </Link>
+          )}
+        </header>
+        <main className="mx-auto max-w-7xl px-5 py-8 md:px-9">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}
+function Sidebar({ close }: { close: () => void }) {
+  return (
+    <>
+      <Link to="/" onClick={close} className="mb-11 flex items-center gap-3 px-2">
+        <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal text-white">
+          <BookOpen size={23} />
+        </span>
+        <span className="text-xl font-extrabold tracking-tight">
+          Paper<span className="text-teal">Pulse</span>
+        </span>
+      </Link>
+      <div className="mb-4 px-3 text-[11px] font-bold uppercase tracking-[.18em] text-slate-400">
+        探索
+      </div>
+      <nav className="space-y-1">
+        {links.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            onClick={close}
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold ${isActive ? 'bg-teal/10 text-teal' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'}`
+            }
+          >
+            <Icon size={19} />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="my-7 border-t border-slate-200 dark:border-slate-700" />
+      <div className="mb-4 px-3 text-[11px] font-bold uppercase tracking-[.18em] text-slate-400">
+        个人空间
+      </div>
+      <Link
+        to="/settings"
+        className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300"
+      >
+        <Settings size={19} />
+        设置
+      </Link>
+      <div className="absolute bottom-8 left-5 right-5 rounded-2xl bg-teal/10 p-4 text-sm text-teal">
+        <div className="mb-2 font-bold">让研究更清晰</div>
+        <p className="leading-relaxed">从最新论文开始，追踪值得关注的想法。</p>
+      </div>
+    </>
+  )
+}
