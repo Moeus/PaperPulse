@@ -13,7 +13,8 @@
 ## 验证记录
 
 - `mvn package`：通过；后端 8 个单元测试通过。
-- `npm test`：2 个前端测试通过；`npm run build`：通过。
+- `npm test`：4 个前端测试通过（含英文空状态和书架取消收藏）；`npm run build`：通过。
+- 前端导航、主要页面、订阅与通知支持中文和 English 切换，书架提供标题筛选和取消收藏/点赞。
 - 本地 Spring Boot + MongoDB + Redis + Vite：健康检查、认证、论文列表/详情、点赞幂等、收藏、评论、订阅、通知、刷新令牌及未配置 AI 时的 503 均通过 HTTP 检查。
 - `docker compose config`：通过（需提供 `.env` 中的密码和 JWT 密钥）。
 

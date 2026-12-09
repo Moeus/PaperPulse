@@ -5,12 +5,15 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import { api } from '../api/client'
+import { useLanguage } from '../hooks/useLanguage'
 export default function AiPanel({ paperId }: { paperId: string }) {
-  const [language, setLanguage] = useState('zh')
+  const { language: uiLanguage, tr } = useLanguage()
+  const [language, setLanguage] = useState(uiLanguage)
   const [type, setType] = useState('overview')
   const [taskId, setTaskId] = useState('')
   const [error, setError] = useState('')
   const queryClient = useQueryClient()
+  useEffect(() => setLanguage(uiLanguage), [uiLanguage])
   const result = useQuery({
     queryKey: ['ai', paperId, type, language],
     queryFn: () => api.aiResult(paperId, type, language),
@@ -30,7 +33,7 @@ export default function AiPanel({ paperId }: { paperId: string }) {
   }, [task.data?.status, taskId, queryClient, paperId, type, language])
   async function generate() {
     if (!localStorage.getItem('paperpulse.token')) {
-      setError('请先登录，再生成 AI 内容。')
+      setError(tr('请先登录，再生成 AI 内容。', 'Log in to generate AI content.'))
       return
     }
     setError('')
@@ -38,21 +41,24 @@ export default function AiPanel({ paperId }: { paperId: string }) {
       const next = await api.aiGenerate(paperId, type, language)
       setTaskId(next.id)
     } catch {
-      setError('生成请求失败，请稍后重试。')
+      setError(tr('生成请求失败，请稍后重试。', 'Could not start generation. Please try again.'))
     }
   }
   return (
     <section className="mt-6 card p-7 md:p-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold">AI 论文解读</h2>
+          <h2 className="text-xl font-bold">{tr('AI 论文解读', 'AI paper insights')}</h2>
           <p className="mt-1 text-xs text-slate-500">
-            生成内容仅依据 arXiv 摘要，不代表同行评审结论。
+            {tr(
+              '生成内容仅依据 arXiv 摘要，不代表同行评审结论。',
+              'Generated content uses only the arXiv abstract and is not peer review.',
+            )}
           </p>
         </div>
         <select
           value={language}
-          onChange={(e) => setLanguage(e.target.value)}
+          onChange={(e) => setLanguage(e.target.value === 'en' ? 'en' : 'zh')}
           className="rounded-lg border bg-transparent px-3 py-2 text-sm"
         >
           <option value="zh">中文</option>
@@ -61,8 +67,8 @@ export default function AiPanel({ paperId }: { paperId: string }) {
       </div>
       <div className="my-6 flex gap-2">
         {[
-          ['overview', '概述'],
-          ['analysis', '深度分析'],
+          ['overview', tr('概述', 'Overview')],
+          ['analysis', tr('深度分析', 'Analysis')],
         ].map(([value, label]) => (
           <button
             key={value}
@@ -74,7 +80,7 @@ export default function AiPanel({ paperId }: { paperId: string }) {
         ))}
       </div>
       {result.isLoading ? (
-        <p className="text-slate-500">加载中...</p>
+        <p className="text-slate-500">{tr('加载中...', 'Loading...')}</p>
       ) : result.data ? (
         <div className="prose max-w-none text-sm leading-7 dark:prose-invert">
           <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
@@ -83,13 +89,15 @@ export default function AiPanel({ paperId }: { paperId: string }) {
         </div>
       ) : (
         <div className="rounded-xl bg-slate-50 p-6 text-sm text-slate-500 dark:bg-slate-800">
-          尚未生成{type === 'overview' ? '概述' : '分析'}。AI 只会根据摘要作答，不会声称已阅读 PDF
-          全文。
+          {tr(
+            '尚未生成内容。AI 只会根据摘要作答，不会声称已阅读 PDF 全文。',
+            'No content has been generated. The AI uses only the abstract and will not claim to have read the full PDF.',
+          )}
         </div>
       )}
       {taskId && (
         <p className="mt-4 text-sm text-teal">
-          任务状态：{task.data?.status || 'PENDING'}
+          {tr('任务状态', 'Task status')}: {task.data?.status || 'PENDING'}
           {task.data?.error && ` · ${task.data.error}`}
         </p>
       )}
@@ -99,7 +107,7 @@ export default function AiPanel({ paperId }: { paperId: string }) {
         disabled={!!taskId}
         className="mt-5 rounded-xl bg-teal px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50"
       >
-        {result.data ? '重新生成' : '生成内容'}
+        {result.data ? tr('重新生成', 'Regenerate') : tr('生成内容', 'Generate')}
       </button>
     </section>
   )

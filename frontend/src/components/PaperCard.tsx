@@ -3,10 +3,22 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowUpRight, Bookmark, Heart, MessageCircle } from 'lucide-react'
 import { api } from '../api/client'
 import type { Paper } from '../types/api'
-export default function PaperCard({ paper }: { paper: Paper }) {
+import { useLanguage } from '../hooks/useLanguage'
+export default function PaperCard({
+  paper,
+  initialLiked = false,
+  initialSaved = false,
+  onChanged,
+}: {
+  paper: Paper
+  initialLiked?: boolean
+  initialSaved?: boolean
+  onChanged?: () => void
+}) {
+  const { language, tr } = useLanguage()
   const navigate = useNavigate(),
-    [liked, setLiked] = useState(false),
-    [saved, setSaved] = useState(false),
+    [liked, setLiked] = useState(initialLiked),
+    [saved, setSaved] = useState(initialSaved),
     [busy, setBusy] = useState(false)
   async function act(type: 'like' | 'bookmark') {
     if (!localStorage.getItem('paperpulse.token')) {
@@ -22,6 +34,7 @@ export default function PaperCard({ paper }: { paper: Paper }) {
         await (saved ? api.unbookmark(paper.id) : api.bookmark(paper.id))
         setSaved(!saved)
       }
+      onChanged?.()
     } finally {
       setBusy(false)
     }
@@ -35,7 +48,7 @@ export default function PaperCard({ paper }: { paper: Paper }) {
           </span>
         ))}
         <span className="ml-auto text-xs text-slate-400">
-          {new Date(paper.publishedAt).toLocaleDateString('zh-CN')}
+          {new Date(paper.publishedAt).toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-US')}
         </span>
       </div>
       <Link to={`/papers/${paper.id}`} className="group">
@@ -52,10 +65,10 @@ export default function PaperCard({ paper }: { paper: Paper }) {
           disabled={busy}
           onClick={() => act('like')}
           className={`flex items-center gap-1.5 ${liked ? 'text-rose-500' : ''}`}
-          aria-label="点赞"
+          aria-label={tr('点赞', 'Like')}
         >
           <Heart size={17} fill={liked ? 'currentColor' : 'none'} />
-          {paper.likeCount + (liked ? 1 : 0)}
+          {paper.likeCount + Number(liked) - Number(initialLiked)}
         </button>
         <span className="flex items-center gap-1.5">
           <MessageCircle size={17} />
@@ -65,10 +78,10 @@ export default function PaperCard({ paper }: { paper: Paper }) {
           disabled={busy}
           onClick={() => act('bookmark')}
           className={`flex items-center gap-1.5 ${saved ? 'text-teal' : ''}`}
-          aria-label="收藏"
+          aria-label={tr('收藏', 'Bookmark')}
         >
           <Bookmark size={17} fill={saved ? 'currentColor' : 'none'} />
-          {saved ? '已收藏' : '收藏'}
+          {saved ? tr('已收藏', 'Saved') : tr('收藏', 'Save')}
         </button>
         <a
           className="ml-auto flex items-center gap-1 font-semibold text-teal"

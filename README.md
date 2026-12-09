@@ -2,6 +2,8 @@
 
 PaperPulse 是以 arXiv RSS 为数据源的论文发现与阅读平台，包含论文 Feed 与详情、账户、收藏讨论、AI 解读与问答、研究订阅和通知。项目蓝图见 [dev.md](dev.md)，验证进度见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+页面右上角可切换中文和 English，选择会保存在浏览器中。书架支持按论文标题筛选。
+
 ## 技术栈与目录
 
 - `frontend/`：React 19、TypeScript、Vite、Tailwind CSS、TanStack Query。
